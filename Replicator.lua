@@ -17,13 +17,17 @@ local function animationAdded(what)
 end
 
 local function tryGetAnimator(c)
-	assert(c, "replicator(): character dont existy")
+	assert(c, "replicator(): character dont existy from")
 	if Animators[c] then
 		return Animators[c]
 	end
-	
+
 	Animators[c] = Animator.new(c)
 	return Animators[c]
+end
+
+local function tryGetCharacter()
+	return assert(assert(Players.LocalPlayer).Character, "lol u dnot have local character")
 end
 
 function Replicator.heartbeat(dt)
@@ -31,7 +35,7 @@ function Replicator.heartbeat(dt)
 		if not character.Parent then
 			Animators[character] = nil
 		else
-			Animator.update(rig)
+			Animator.update(rig, dt)
 		end
 	end
 end
@@ -58,28 +62,52 @@ function Replicator.replicate(c, s, n, w)
 	elseif s == 1 and anim.cache[n] then
 		-- Stop animation
 		Animator.stopTrack(anim, anim.cache[n], w)
+	elseif s == 2 and anim.cache[n] then
+		-- Adjust speed of animation
+		Animator.adjustSpeed(anim, anim.cache[n], w)
 	end
 end
 
 -- Server sided stuff
 function Replicator.playTrack(char, name, fadeIn)
-	Replicate:FireAllClients(char, name, fadeIn)
+	Replicate:FireAllClients(char, 0, name, fadeIn)
 end
 
 function Replicator.stopTrack(char, name, fadeOut)
-	Replicate:FireAllClients(char, name, fadeOut)
+	Replicate:FireAllClients(char, 1, name, fadeOut)
+end
+
+function Replicator.adjustSpeed(char, name, speed)
+	Replicate:FireAllClients(char, 2, name, speed)
+end
+
+-- Local stuff that doesnt need to be replicated
+function Replicator.npcPlayTrack(character, name, fadeIn)
+	Replicator.replicate(character, 0, name, fadeIn)
+end
+
+function Replicator.npcStopTrack(character, name, fadeOut)
+	Replicator.replicate(character, 1, name, fadeOut)
+end
+
+function Replicator.npcAdjustSpeed(character, name, speed)
+	Replicator.replicate(character, 2, name, speed)
 end
 
 -- Local player stuff
 function Replicator.localPlayTrack(name, fadeIn)
-	Animations:WaitForChild(name)
 	Replicate:FireServer(0, name, fadeIn)
-	Replicator.replicate(assert(Players.LocalPlayer).Character, 0, name, fadeIn)
+	Replicator.replicate(tryGetCharacter(), 0, name, fadeIn)
 end
 
 function Replicator.localStopTrack(name, fadeOut)
 	Replicate:FireServer(1, name, fadeOut)
-	Replicator.replicate(assert(Players.LocalPlayer).Character, 1, name, fadeOut)
+	Replicator.replicate(tryGetCharacter(), 1, name, fadeOut)
+end
+
+function Replicator.localAdjustSpeed(name, speed)
+	Replicate:FireServer(2, name, speed)
+	Replicator.replicate(tryGetCharacter(), 2, name, speed)
 end
 
 for i, animation in ipairs(Animations:GetChildren()) do
