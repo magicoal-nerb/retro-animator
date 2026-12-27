@@ -148,9 +148,9 @@ function Animator.playTrack(a, track, fadein, maxWeight)
 	track.fading = math.huge
 	track.fadein = fadein or track.fadein
 	track.maxWeight = maxWeight or 1.0
-
+	track.timer = 0.0
+	
 	if idx then return end
-	track.begin = os.clock()
 
 	local i, span = 1, #a.animations
 	while span > 1 do
@@ -161,7 +161,7 @@ function Animator.playTrack(a, track, fadein, maxWeight)
 			i = desired
 		end
 	end
-
+	
 	table.insert(a.animations, i, track)
 end
 
@@ -171,7 +171,6 @@ function Animator.adjustSpeed(a, track, speed)
 end
 
 function Animator.stepTrack(a, track, dt)
-	assert(track.begin, "track(): must have begin")
 	assert(track.fadein, "track(): must have fadein")
 	assert(track.fadeout, "track(): must have fadeout")
 	assert(track.length, "track(): must have length")
@@ -203,7 +202,7 @@ function Animator.stepTrack(a, track, dt)
 
 			local desired = i + span
 			if desired <= #keyframes and keyframes[desired].timer < currentT then
-				 i = desired
+				i = desired
 			end
 		end
 
