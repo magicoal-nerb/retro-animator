@@ -38,6 +38,8 @@ local function exportAnimation(sequence: KeyframeSequence): string
 		length = math.max(length, keyframe.Time)
 		for j, pose in keyframe:GetDescendants() do
 			if not pose:IsA("Pose") then continue end
+			if pose.Weight < 1e-3 then continue end
+			
 			local name = pose.Name
 			if data[name] then
 				table.insert(data[name], {
@@ -59,22 +61,22 @@ local function exportAnimation(sequence: KeyframeSequence): string
 			end
 		end
 	end
-	
+
 	local concat = { }
 	table.insert(concat, writeInt(sequence.Loop and 1 or 0))
 	table.insert(concat, writeInt(sequence.Priority.Value))
 	table.insert(concat, writeFloat(length - 1/100))
 	table.insert(concat, writeFloat(0.2))
 	table.insert(concat, writeFloat(0.2))
-	
+
 	table.insert(concat, writeInt(count))
 	table.insert(concat, '\n')
-	
+
 	local num = 0
 	for name, poses in data do
 		table.insert(concat, writeString(name))
 		table.insert(concat, writeInt(#poses))
-		
+
 		for i, pose in poses do
 			num += 1
 			table.insert(concat, writeFloat(pose.timer))
